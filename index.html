@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fokus pomodoro</title>
+<meta name="claude:search" content="Timer pomodoro dengan daftar tugas. Pengguna menjalankan sesi fokus 25 menit lalu istirahat 5 atau 15 menit, memilih tugas yang sedang dikerjakan, dan melihat jumlah pomodoro tiap tugas serta perkiraan jam selesai. Timer berbentuk tomat besar di latar merah tomat yang berubah biru saat istirahat. Disebut juga pomodoro timer, focus timer atau to-do list produktivitas.">
+<meta name="description" content="Timer pomodoro dan daftar tugas untuk belajar atau kerja lebih fokus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#c8402d;--deep:#9e2d1c;--ink:#fff8f2;--card:#fff8f2;--cink:#2a1410;--mute:#76574f;--line:#ecd9cf}
+body[data-mode=short]{--bg:#2d6f7d;--deep:#1d4f5a}
+body[data-mode=long]{--bg:#34508c;--deep:#22386a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;transition:background-color .6s}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #ffd76a;outline-offset:3px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(5vw,16px);max-width:1240px;margin:auto}
+.logo{display:flex;gap:10px;align-items:center;font-weight:700;font-size:22px}
+.logo svg{width:34px;height:34px}
+.ghost{min-height:44px;padding:0 18px;border:2px solid #ffffff70;border-radius:999px;background:transparent;font-weight:500}
+.ghost:hover{background:#ffffff1f}
+.app{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center;max-width:1240px;margin:auto;padding:8px max(5vw,16px) 48px}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+.timer{display:grid;justify-items:center;gap:16px;text-align:center}
+.modes{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:#00000026;padding:4px;border-radius:999px}
+.modes button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:transparent;font-weight:500}
+.modes button[aria-selected=true]{background:var(--ink);color:var(--deep)}
+.tomat{position:relative;width:min(100%,430px)}
+.tomat svg{display:block;width:100%;height:auto}
+#prog{transition:stroke-dashoffset .3s linear}
+.waktu{position:absolute;inset:0;padding-top:12%;display:grid;place-content:center;justify-items:center;pointer-events:none}
+#time{font-size:clamp(56px,15vw,100px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-shadow:0 3px 0 #0000002e}
+#label{font-size:17px;margin-top:8px}
+.ctrl{display:flex;gap:18px;align-items:center}
+.main{min-width:180px;min-height:62px;border:0;border-radius:999px;background:var(--ink);color:var(--deep);font-size:22px;font-weight:700;box-shadow:0 6px 0 #00000038}
+.main:active{transform:translateY(3px);box-shadow:0 3px 0 #00000038}
+.round{width:52px;height:52px;border-radius:50%;border:2px solid #ffffff70;background:transparent;display:grid;place-items:center;padding:0}
+.round:hover{background:#ffffff1f}
+.round svg{width:22px;height:22px}
+.now{margin:0;font-size:17px}
+.card{background:var(--card);color:var(--cink);border-radius:18px;padding:clamp(18px,3vw,28px);box-shadow:0 18px 40px #00000033}
+.card h2{margin:0 0 14px;font-size:28px;line-height:1.05}
+#add{display:grid;grid-template-columns:minmax(0,1fr) 4.6em auto;gap:8px}
+#add input{min-height:48px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:16px;background:#fff;color:var(--cink);width:100%}
+#add button{min-height:48px;border:0;border-radius:10px;background:var(--bg);color:#fff;font-weight:700;padding:0 16px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+#list{list-style:none;margin:14px 0 0;padding:0}
+#list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto 44px;align-items:center;border-bottom:1px solid var(--line);border-radius:10px}
+#list li.aktif{background:color-mix(in srgb,var(--bg) 13%,#fff);border-color:transparent}
+.nama{border:0;background:none;text-align:left;padding:10px 4px;min-height:44px;overflow-wrap:anywhere;color:var(--cink)}
+.aktif .nama{font-weight:500}
+.done .nama{text-decoration:line-through;color:var(--mute)}
+.pm{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;padding:0 6px;white-space:nowrap}
+.del{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:24px;line-height:1;border-radius:8px}
+.del:hover{color:var(--bg)}
+#list input{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:10px;border:2px solid #c9a99d;border-radius:7px;display:grid;place-items:center;cursor:pointer;background:#fff}
+#list input:checked{background:var(--bg);border-color:var(--bg)}
+#list input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:translate(0,-1px) rotate(45deg)}
+.kosong{display:block!important;padding:20px 4px;color:var(--mute)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+.foot button{border:0;background:none;color:var(--cink);text-decoration:underline;min-height:44px;padding:0}
+.note{font-size:13px;color:var(--mute);margin:4px 0 0}
+.sheet{position:fixed;inset:0;background:#00000080;display:grid;place-items:center;padding:16px;z-index:10}
+.sheet[hidden]{display:none}
+.sheet form{background:var(--card);color:var(--cink);border-radius:18px;padding:24px;width:min(100%,420px);display:grid;gap:10px}
+.sheet h2{margin:0 0 6px;font-size:24px}
+.sheet label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.sheet input[type=number]{width:5.5em;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:16px}
+.sheet input[type=checkbox]{width:22px;height:22px;accent-color:var(--bg)}
+.sheet .aksi{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.sheet .aksi button{min-height:46px;padding:0 18px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:500}
+.sheet .aksi .ok{background:var(--bg);border-color:var(--bg);color:#fff;font-weight:700}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1410;color:#fff;padding:6px 6px 6px 16px;border-radius:12px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px #0005;width:max-content;max-width:calc(100% - 32px);z-index:20}
+.toast[hidden],.toast button[hidden]{display:none}
+.toast button{min-height:44px;padding:0 10px;border:0;background:none;font-weight:700;text-decoration:underline}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-mode="focus">
+<header class="bar">
+  <div class="logo">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="23" r="15" fill="#ff7357"/><path d="M20 9c-3 0-6 1-8 3 3 0 5 1 6 2-2 1-3 3-3 5 2-1 4-2 5-2 1 0 3 1 5 2 0-2-1-4-3-5 1-1 3-2 6-2-2-2-5-3-8-3z" fill="#4c9a47"/><rect x="19" y="4" width="2.6" height="7" rx="1.3" fill="#2f6d2c"/></svg>
+    Fokus
+  </div>
+  <button class="ghost" id="setBtn">Pengaturan</button>
+</header>
+
+<main class="app">
+  <section class="timer">
+    <div class="modes" role="tablist" aria-label="Mode timer">
+      <button role="tab" data-m="focus" aria-selected="true">Fokus</button>
+      <button role="tab" data-m="short" aria-selected="false">Istirahat</button>
+      <button role="tab" data-m="long" aria-selected="false">Istirahat panjang</button>
+    </div>
+
+    <div class="tomat">
+      <svg viewBox="0 0 320 334" aria-hidden="true">
+        <defs>
+          <radialGradient id="tg" cx="38%" cy="32%" r="75%">
+            <stop offset="0" stop-color="#ff8466"/><stop offset=".55" stop-color="#e4482f"/><stop offset="1" stop-color="#b42d1a"/>
+          </radialGradient>
+          <clipPath id="tc"><ellipse cx="160" cy="176" rx="120" ry="112"/></clipPath>
+        </defs>
+        <ellipse cx="178" cy="318" rx="104" ry="11" fill="#00000030"/>
+        <circle cx="160" cy="172" r="146" fill="none" stroke="#ffffff38" stroke-width="10"/>
+        <circle id="prog" cx="160" cy="172" r="146" fill="none" stroke="#fff8f2" stroke-width="10" stroke-linecap="round" transform="rotate(-90 160 172)"/>
+        <ellipse cx="160" cy="176" rx="120" ry="112" fill="url(#tg)"/>
+        <g clip-path="url(#tc)">
+          <ellipse cx="236" cy="236" rx="120" ry="104" fill="#8f2212" opacity=".35"/>
+          <path d="M160 70c-12 40-12 170 0 220" stroke="#00000018" stroke-width="6" fill="none"/>
+        </g>
+        <ellipse cx="112" cy="122" rx="34" ry="18" fill="#fff" opacity=".28" transform="rotate(-28 112 122)"/>
+        <ellipse cx="92" cy="150" rx="8" ry="5" fill="#fff" opacity=".3" transform="rotate(-40 92 150)"/>
+        <path d="M160 58c-10 6-28 6-44 2 12 10 22 16 30 18-14 6-22 16-26 30 12-6 26-14 40-14s28 8 40 14c-4-14-12-24-26-30 8-2 18-8 30-18-16 4-34 4-44-2z" fill="#3f8f3a"/>
+        <path d="M160 76c-12 0-26 8-40 18 10-2 18-4 26-2 8-6 14-10 14-16zm0 0c12 0 26 8 40 18-10-2-18-4-26-2-8-6-14-10-14-16z" fill="#2c6e2a"/>
+        <path d="M158 62c0-14 2-26 10-36" stroke="#2c6e2a" stroke-width="7" stroke-linecap="round" fill="none"/>
+      </svg>
+      <div class="waktu"><span id="time">25:00</span><span id="label">Waktunya fokus</span></div>
+    </div>
+
+    <div class="ctrl">
+      <button class="round" id="reset" aria-label="Ulang dari awal" title="Ulang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>
+      </button>
+      <button class="main" id="go">Mulai</button>
+      <button class="round" id="skip" aria-label="Lewati ke sesi berikutnya" title="Lewati">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13l10-6.5z"/><rect x="16.5" y="5.5" width="2.8" height="13" rx="1"/></svg>
+      </button>
+    </div>
+    <p class="now">Sesi ke-<b id="sesi">1</b> · <span id="aktif"></span></p>
+  </section>
+
+  <section class="card">
+    <h2>Tugas hari ini</h2>
+    <form id="add">
+      <input id="tugas" placeholder="Mau mengerjakan apa?" maxlength="80" autocomplete="off" aria-label="Nama tugas">
+      <input id="est" type="number" min="1" max="12" value="1" aria-label="Perkiraan jumlah pomodoro" title="Perkiraan pomodoro">
+      <button>Tambah</button>
+    </form>
+    <p class="hint">Angka di kanan = perkiraan berapa pomodoro (25 menit) yang dibutuhkan.</p>
+    <ul id="list"></ul>
+    <div class="foot"><span id="ringkas"></span><button id="clearDone">Hapus yang selesai</button></div>
+    <p class="note" id="contoh" hidden>Tugas di atas cuma contoh. Hapus dan ganti dengan tugasmu sendiri.</p>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <form id="setForm">
+    <h2>Pengaturan</h2>
+    <label>Fokus (menit)<input type="number" id="sFocus" min="1" max="120"></label>
+    <label>Istirahat (menit)<input type="number" id="sShort" min="1" max="60"></label>
+    <label>Istirahat panjang (menit)<input type="number" id="sLong" min="1" max="90"></label>
+    <label>Istirahat panjang setiap (sesi)<input type="number" id="sEvery" min="2" max="10"></label>
+    <label>Mulai sesi berikutnya otomatis<input type="checkbox" id="sAuto"></label>
+    <label>Bunyi saat waktu habis<input type="checkbox" id="sBunyi"></label>
+    <div class="aksi"><button type="button" id="setBatal">Batal</button><button class="ok">Simpan</button></div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastTxt"></span><button id="undo">Urungkan</button></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const SKEY = 'fokus-set-v1', TKEY = 'fokus-tugas-v1', KKEY = 'fokus-state-v1';
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+
+let set = { focus: 25, short: 5, long: 15, every: 4, auto: false, bunyi: true, ...load(SKEY, {}) };
+let tugas = load(TKEY, null);
+if (!tugas || !Array.isArray(tugas.items)) {
+  tugas = { contoh: true, items: [
+    { id: 1, teks: 'Baca dokumentasi Git dan GitHub', est: 2, pomo: 1, done: false },
+    { id: 2, teks: 'Rapikan tampilan halaman portfolio', est: 3, pomo: 0, done: false },
+    { id: 3, teks: 'Kerjakan latihan JavaScript', est: 2, pomo: 0, done: false },
+    { id: 4, teks: 'Balas email tugas kelompok', est: 1, pomo: 1, done: true }
+  ] };
+}
+let st = { mode: 'focus', sesi: 1, aktif: tugas.items.find(t => !t.done)?.id ?? null, ...load(KKEY, {}) };
+if (!set[st.mode]) st.mode = 'focus';
+
+const LABEL = { focus: 'Waktunya fokus', short: 'Istirahat sebentar', long: 'Istirahat panjang' };
+const C = 2 * Math.PI * 146;
+const prog = $('#prog');
+prog.style.strokeDasharray = C;
+
+let total = set[st.mode] * 60000, sisa = total, endAt = 0, jalan = false, tick = null, ac = null;
+
+const fmt = ms => { const s = Math.ceil(ms / 1000); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); };
+const simpanTugas = () => save(TKEY, tugas);
+const simpanSt = () => save(KKEY, st);
+
+function gambar() {
+  $('#time').textContent = fmt(sisa);
+  prog.style.strokeDashoffset = C * (1 - sisa / total);
+  document.title = (jalan ? fmt(sisa) + ' · ' : '') + 'Fokus pomodoro';
+  $('#go').textContent = jalan ? 'Jeda' : (sisa < total ? 'Lanjut' : 'Mulai');
+  document.body.dataset.mode = st.mode;
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-selected', b.dataset.m === st.mode));
+  $('#label').textContent = LABEL[st.mode];
+  $('#sesi').textContent = st.sesi;
+  const a = tugas.items.find(t => t.id === st.aktif);
+  $('#aktif').textContent = a ? 'Mengerjakan: ' + a.teks : 'Klik nama tugas untuk memilihnya';
+}
+
+function siapkanAudio() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) {}
+}
+function bunyi() {
+  if (!set.bunyi || !ac) return;
+  try {
+    [0, .35, .7].forEach(d => {
+      const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + d;
+      o.frequency.value = 880; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(.0001, s);
+      g.gain.exponentialRampToValueAtTime(.3, s + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, s + .3);
+      o.start(s); o.stop(s + .32);
+    });
+  } catch (e) {}
+}
+
+function mulai() { siapkanAudio(); endAt = Date.now() + sisa; jalan = true; clearInterval(tick); tick = setInterval(langkah, 250); gambar(); }
+function jeda() { sisa = Math.max(0, endAt - Date.now()); jalan = false; clearInterval(tick); gambar(); }
+function langkah() { sisa = Math.max(0, endAt - Date.now()); if (sisa <= 0) selesai(); else gambar(); }
+function setMode(m, otomatis) {
+  clearInterval(tick); jalan = false;
+  st.mode = m; total = sisa = set[m] * 60000; simpanSt(); gambar();
+  if (otomatis) mulai();
+}
+const setelahFokus = () => (st.sesi % set.every === 0 ? 'long' : 'short');
+function selesai() {
+  clearInterval(tick); jalan = false; bunyi();
+  if (st.mode === 'focus') {
+    const t = tugas.items.find(x => x.id === st.aktif);
+    if (t) { t.pomo++; simpanTugas(); }
+    setMode(setelahFokus(), set.auto);
+    toast(t ? `Mantap! 1 pomodoro untuk "${t.teks}"` : 'Sesi fokus selesai. Istirahat dulu.');
+  } else {
+    st.sesi++;
+    setMode('focus', set.auto);
+    toast('Istirahat selesai. Siap fokus lagi?');
+  }
+  renderTugas();
+}
+function lewati() {
+  if (st.mode === 'focus') setMode(setelahFokus());
+  else { st.sesi++; setMode('focus'); }
+}
+
+function renderTugas() {
+  const L = tugas.items;
+  $('#list').innerHTML = L.length ? L.map(t => `<li class="${t.done ? 'done' : ''} ${t.id === st.aktif ? 'aktif' : ''}" data-id="${t.id}">
+    <input type="checkbox" ${t.done ? 'checked' : ''} aria-label="Tandai selesai: ${esc(t.teks)}">
+    <button class="nama" title="Jadikan tugas aktif">${esc(t.teks)}</button>
+    <span class="pm" title="Pomodoro selesai / perkiraan">${t.pomo}/${t.est}</span>
+    <button class="del" aria-label="Hapus ${esc(t.teks)}">×</button></li>`).join('')
+    : '<li class="kosong">Belum ada tugas. Tulis satu di atas, lalu tekan Mulai.</li>';
+  const sisaPomo = L.filter(t => !t.done).reduce((a, t) => a + Math.max(0, t.est - t.pomo), 0);
+  if (sisaPomo) {
+    const jadi = new Date(Date.now() + sisaPomo * (set.focus + set.short) * 60000);
+    $('#ringkas').textContent = `Sisa ${sisaPomo} pomodoro · selesai sekitar pukul ${pad(jadi.getHours())}.${pad(jadi.getMinutes())}`;
+  } else $('#ringkas').textContent = L.length ? 'Semua perkiraan sudah tercapai.' : '';
+  $('#contoh').hidden = !L.some(t => t.id <= 4); // id 1–4 = tugas contoh
+  gambar();
+}
+
+let tt;
+function toast(pesan, urungkan) {
+  const el = $('#toast'), u = $('#undo');
+  $('#toastTxt').textContent = pesan;
+  u.hidden = !urungkan;
+  u.onclick = () => { urungkan(); el.hidden = true; };
+  el.hidden = false; clearTimeout(tt);
+  tt = setTimeout(() => { el.hidden = true; }, 5000);
+}
+
+$('#go').addEventListener('click', () => (jalan ? jeda() : mulai()));
+$('#reset').addEventListener('click', () => setMode(st.mode));
+$('#skip').addEventListener('click', lewati);
+document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+
+$('#add').addEventListener('submit', e => {
+  e.preventDefault();
+  const teks = $('#tugas').value.trim(); if (!teks) { $('#tugas').focus(); return; }
+  const est = Math.min(12, Math.max(1, parseInt($('#est').value, 10) || 1));
+  const t = { id: Date.now(), teks, est, pomo: 0, done: false };
+  tugas.items.push(t);
+  if (st.aktif == null || !tugas.items.some(x => x.id === st.aktif && !x.done)) { st.aktif = t.id; simpanSt(); }
+  simpanTugas(); renderTugas();
+  $('#tugas').value = ''; $('#est').value = 1; $('#tugas').focus();
+});
+
+$('#list').addEventListener('click', e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  const id = +li.dataset.id, i = tugas.items.findIndex(x => x.id === id), t = tugas.items[i];
+  if (e.target.closest('.del')) {
+    tugas.items.splice(i, 1);
+    const wasAktif = st.aktif === id;
+    if (wasAktif) st.aktif = null;
+    simpanTugas(); simpanSt(); renderTugas();
+    toast(`"${t.teks}" dihapus`, () => { tugas.items.splice(i, 0, t); if (wasAktif) st.aktif = id; simpanTugas(); simpanSt(); renderTugas(); });
+  } else if (e.target.closest('.nama')) {
+    st.aktif = id; simpanSt(); renderTugas();
+  }
+});
+$('#list').addEventListener('change', e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  const t = tugas.items.find(x => x.id === +li.dataset.id); if (!t) return;
+  t.done = e.target.checked;
+  if (t.done && st.aktif === t.id) st.aktif = tugas.items.find(x => !x.done)?.id ?? null;
+  simpanTugas(); simpanSt(); renderTugas();
+});
+$('#clearDone').addEventListener('click', () => {
+  const lama = tugas.items.slice();
+  const n = lama.filter(t => t.done).length; if (!n) return;
+  tugas.items = lama.filter(t => !t.done);
+  simpanTugas(); renderTugas();
+  toast(`${n} tugas selesai dihapus`, () => { tugas.items = lama; simpanTugas(); renderTugas(); });
+});
+
+const F = { sFocus: 'focus', sShort: 'short', sLong: 'long', sEvery: 'every' };
+const bukaSet = () => {
+  Object.entries(F).forEach(([id, k]) => { $('#' + id).value = set[k]; });
+  $('#sAuto').checked = set.auto; $('#sBunyi').checked = set.bunyi;
+  $('#sheet').hidden = false; $('#sFocus').focus();
+};
+const tutupSet = () => { $('#sheet').hidden = true; };
+$('#setBtn').addEventListener('click', bukaSet);
+$('#setBatal').addEventListener('click', tutupSet);
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') tutupSet(); });
+$('#setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  Object.entries(F).forEach(([id, k]) => {
+    const el = $('#' + id), v = parseInt(el.value, 10);
+    if (v >= +el.min && v <= +el.max) set[k] = v;
+  });
+  set.auto = $('#sAuto').checked; set.bunyi = $('#sBunyi').checked;
+  save(SKEY, set); tutupSet();
+  if (!jalan && sisa === total) setMode(st.mode);
+  renderTugas();
+  toast('Pengaturan disimpan');
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#sheet').hidden) { tutupSet(); return; }
+  if (e.code === 'Space' && $('#sheet').hidden && !e.target.closest('input,button,textarea,select')) {
+    e.preventDefault(); jalan ? jeda() : mulai();
+  }
+});
+
+renderTugas();
+}
+</script>
+</body>
+</html>
