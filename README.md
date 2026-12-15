@@ -2,7 +2,7 @@
 
 Timer pomodoro dengan daftar tugas, untuk belajar atau kerja lebih fokus.
 
-**Demo:** https://audhyno.github.io/fokus-pomodoro/
+**Demo:** https://fokus-pomodoro-amber.vercel.app (Vercel)
 
 ## Fitur
 - Mode fokus (25 menit), istirahat (5 menit) dan istirahat panjang (15 menit), bisa diatur
